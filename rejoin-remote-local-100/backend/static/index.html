@@ -1,0 +1,19 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rejoin Remote Local</title><style>
+body{font:15px system-ui;background:#0c1220;color:#e9efff;margin:0;padding:24px}main{max-width:1050px;margin:auto}h1{color:#77dfb4}
+.panel,.device{background:#151f31;border:1px solid #30405a;border-radius:13px;padding:16px;margin:14px 0}
+input,button{padding:11px;border-radius:8px;border:1px solid #40516d;background:#0d1728;color:white;margin:4px}
+button{background:#24765d;border:0;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.muted{color:#a4b2c9}.online{color:#6be0aa}
+</style><main><h1>REJOIN REMOTE</h1><div class="muted">Local backend · SQLite · tối đa 100 cloud devices</div>
+<section class="panel"><h3>Dashboard login</h3><input id="admin" type="password" placeholder="Admin token"><button onclick="load()">Kết nối / Refresh</button><span id="msg" class="muted"></span></section>
+<section class="panel"><h3>Devices</h3><div id="devices" class="grid">Chưa kết nối</div></section>
+<section class="panel"><h3>Send Roblox command</h3><input id="device" placeholder="Device ID"><br><input id="url" style="width:min(650px,90%)" placeholder="Official Roblox game / private server URL"><button onclick="send()">Rejoin / Open</button><pre id="result"></pre></section>
+<script>
+const $=x=>document.getElementById(x);let token=localStorage.rrAdmin||'';$('admin').value=token;
+async function api(path,opts={}){let r=await fetch(path,{...opts,headers:{'Content-Type':'application/json','X-Admin-Token':$('admin').value,...(opts.headers||{})}});let j=await r.json();if(!r.ok)throw Error(j.detail||r.status);return j}
+async function load(){try{token=$('admin').value;localStorage.rrAdmin=token;let a=await api('/api/devices');$('devices').innerHTML=a.map(d=>`<div class="device"><b>${esc(d.name)}</b><br><span class="online">${d.status}</span><br><small>${esc(d.id)}<br>Last seen: ${esc(d.last_seen||'-')}</small><br><button onclick="pick('${esc(d.id)}')">Chọn</button><button onclick="removeD('${esc(d.id)}')">Xoá</button></div>`).join('')||'Chưa có máy';$('msg').textContent=a.length+'/100 máy'}catch(e){$('msg').textContent=e.message}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function pick(id){$('device').value=id}
+async function send(){try{let j=await api('/api/commands',{method:'POST',body:JSON.stringify({device_id:$('device').value,kind:'rejoin',payload:{url:$('url').value}})});$('result').textContent=JSON.stringify(j,null,2)}catch(e){$('result').textContent=e.message}}
+async function removeD(id){if(!confirm('Xoá thiết bị?'))return;await api('/api/devices/'+id,{method:'DELETE'});load()}
+</script></main></html>
