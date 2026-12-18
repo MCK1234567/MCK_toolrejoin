@@ -1,0 +1,17 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rejoin Remote</title>
+<style>
+body{font:15px system-ui;background:#10141c;color:#e8edf5;margin:0;padding:24px}main{max-width:1000px;margin:auto}
+h1{margin:0 0 8px}.muted{color:#9eabc0}.panel{background:#1a2230;border:1px solid #303c50;border-radius:14px;padding:16px;margin:16px 0}
+input,button,select{padding:11px;border-radius:8px;border:1px solid #43516a;background:#101722;color:#fff;margin:4px}
+button{background:#3169d8;border:0;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.device{background:#111a27;padding:12px;border-radius:10px}.online{color:#55d69e}.offline{color:#ff9c9c}
+</style><main><h1>Rejoin Remote</h1><div class="muted">Quản lý tối đa 100 cloud phone · MVP 0.1</div>
+<div class="panel"><h3>Kết nối Dashboard</h3><input id="token" type="password" placeholder="Admin token"><button onclick="loadDevices()">Tải thiết bị</button><p class="muted">Admin token được Render tạo trong Environment. Không chia sẻ token này.</p></div>
+<div class="panel"><h3>Thiết bị</h3><div id="devices" class="grid">Chưa tải dữ liệu.</div></div>
+<div class="panel"><h3>Gửi lệnh Rejoin / Mở Roblox</h3><input id="device" placeholder="Device ID"><input id="url" style="width:min(560px,90%)" placeholder="https://www.roblox.com/games/... hoặc private server link"><button onclick="send()">Gửi lệnh</button><pre id="out"></pre></div>
+<script>
+const api=(p,o={})=>fetch(p,{...o,headers:{'Content-Type':'application/json','X-Admin-Token':document.querySelector('#token').value,...(o.headers||{})}});
+async function loadDevices(){let r=await api('/api/devices');if(!r.ok){alert('Không xác thực được admin token');return}let a=await r.json();devices.innerHTML=a.map(d=>`<div class="device"><b>${d.name}</b><br><small>${d.id}</small><br><span class="${d.status}">${d.status}</span><br><button onclick="document.querySelector('#device').value='${d.id}'">Chọn</button></div>`).join('')||'Chưa có thiết bị';}
+async function send(){let r=await api('/api/commands',{method:'POST',body:JSON.stringify({device_id:device.value,kind:'rejoin',payload:{url:url.value}})});out.textContent=JSON.stringify(await r.json(),null,2)}
+</script></main></html>
